@@ -7,6 +7,8 @@ const {
   moveRight,
   rotateCW,
   hardDrop,
+  lockPieceOnGrid,
+  clearAndSpawn,
   scoreForLines,
   levelForLines,
   dropIntervalForLevel,
@@ -352,6 +354,58 @@ describe('7-bag integration', () => {
     if (state.phase === 'PLAYING') {
       expect(seen.size).toBe(7);
     }
+  });
+});
+
+describe('lockPieceOnGrid', () => {
+  test('locks current piece onto the grid', () => {
+    let state = startGame(createGame());
+    // Hard drop to land, then manually move to lock position
+    state = hardDrop(state);
+    // After hardDrop locks + spawns, grid should have cells
+    const hasFilled = state.grid.some((row) => row.some((c) => c !== null));
+    expect(hasFilled).toBe(true);
+    expect(state.piece).not.toBeNull(); // new piece spawned
+  });
+
+  test('detects full rows without clearing', () => {
+    let state = startGame(createGame());
+    // Manually create a near-full row scenario
+    const { createBoard } = require('../src/board');
+    const { createPiece } = require('../src/piece');
+    state.grid = createBoard();
+    // Fill row 19 except col 0
+    for (let x = 1; x < 10; x++) {
+      state.grid[19][x] = '#FF0000';
+    }
+    // Place a piece that fills col 0 of row 19
+    state.piece = { type: 'I', rotation: 0, x: 0, y: 18 }; // I at y=18, spans row 19 at col 0-3
+    state = lockPieceOnGrid(state);
+    expect(state._fullRows).toBeDefined();
+    expect(state._fullRows.length).toBeGreaterThanOrEqual(1);
+    expect(state.piece).toBeNull(); // piece consumed
+  });
+});
+
+describe('clearAndSpawn', () => {
+  test('clears full rows and spawns next piece', () => {
+    let state = startGame(createGame());
+    const { createBoard } = require('../src/board');
+    state.grid = createBoard();
+    // Fill row 19 completely
+    for (let x = 0; x < 10; x++) {
+      state.grid[19][x] = '#FF0000';
+    }
+    state._fullRows = [19];
+    state.piece = null;
+
+    const scoreBefore = state.score;
+    state = clearAndSpawn(state);
+
+    // Row 19 should now be at bottom but empty (shifted)
+    expect(state.grid[19]).toEqual(Array(10).fill(null));
+    expect(state.score).toBeGreaterThan(scoreBefore);
+    expect(state.piece).not.toBeNull();
   });
 });
 

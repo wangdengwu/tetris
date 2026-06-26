@@ -25,6 +25,7 @@ const {
   drawNextPiece,
   drawIdleOverlay,
   drawGameOverOverlay,
+  drawPauseOverlay,
   updateInfoPanel,
 } = require('../src/renderer');
 
@@ -93,6 +94,17 @@ describe('drawGameOverOverlay', () => {
   test('draws game over text and score', () => {
     const ctx = createMockCtx();
     drawGameOverOverlay(ctx, 5000);
+    expect(ctx.fillText).toHaveBeenCalled();
+  });
+});
+
+describe('drawPauseOverlay', () => {
+  test('dims board and draws PAUSED text', () => {
+    const ctx = createMockCtx();
+    drawPauseOverlay(ctx);
+    // Should draw a dimming rectangle
+    expect(ctx.fillRect).toHaveBeenCalled();
+    // Should draw text
     expect(ctx.fillText).toHaveBeenCalled();
   });
 });

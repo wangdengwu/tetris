@@ -21,8 +21,8 @@ const modules = [
   { file: 'tetromino.js', name: 'Tetromino', exports: ['rotateCW', 'getShape'] },
   { file: 'board.js', name: 'Board', exports: ['createBoard', 'isValidPosition', 'lockPiece', 'getFullRows', 'clearRows', 'clearFullRows'] },
   { file: 'piece.js', name: 'Piece', exports: ['createPiece', 'moveLeft', 'moveRight', 'moveDown', 'rotateCW', 'hardDrop', 'getGhostY'] },
-  { file: 'game.js', name: 'Game', exports: ['createGame', 'startGame', 'pauseGame', 'tick', 'moveLeft', 'moveRight', 'rotateCW', 'hardDrop', 'scoreForLines', 'levelForLines', 'dropIntervalForLevel', 'fillBag', 'nextFromBag'] },
-  { file: 'renderer.js', name: 'Renderer', exports: ['drawBoard', 'drawPiece', 'drawNextPiece', 'drawIdleOverlay', 'drawGameOverOverlay', 'updateInfoPanel', 'BOARD_WIDTH', 'BOARD_HEIGHT', 'CELL_SIZE'] },
+  { file: 'game.js', name: 'Game', exports: ['createGame', 'startGame', 'pauseGame', 'tick', 'moveLeft', 'moveRight', 'rotateCW', 'hardDrop', 'lockPieceOnGrid', 'clearAndSpawn', 'scoreForLines', 'levelForLines', 'dropIntervalForLevel', 'fillBag', 'nextFromBag'] },
+  { file: 'renderer.js', name: 'Renderer', exports: ['drawBoard', 'drawPiece', 'drawNextPiece', 'drawIdleOverlay', 'drawGameOverOverlay', 'drawPauseOverlay', 'updateInfoPanel', 'BOARD_WIDTH', 'BOARD_HEIGHT', 'CELL_SIZE'] },
   { file: 'input.js', name: 'Input', exports: ['setupInput'] },
   { file: 'main.js', name: null, exports: [] },
 ];

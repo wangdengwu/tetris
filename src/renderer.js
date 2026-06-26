@@ -119,6 +119,17 @@ function drawIdleOverlay(ctx) {
   ctx.fillText('Press ENTER to start', BOARD_WIDTH / 2, BOARD_HEIGHT / 2 + 20);
 }
 
+function drawPauseOverlay(ctx) {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 24px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('PAUSED', BOARD_WIDTH / 2, BOARD_HEIGHT / 2);
+}
+
 function drawGameOverOverlay(ctx, score) {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
   ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
@@ -167,6 +178,7 @@ module.exports = {
   drawNextPiece,
   drawIdleOverlay,
   drawGameOverOverlay,
+  drawPauseOverlay,
   updateInfoPanel,
   BOARD_WIDTH,
   BOARD_HEIGHT,

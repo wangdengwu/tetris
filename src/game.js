@@ -1,4 +1,4 @@
-const { createBoard, lockPiece, clearFullRows, isValidPosition } = require('./board');
+const { createBoard, lockPiece, clearFullRows, isValidPosition, getFullRows } = require('./board');
 const {
   createPiece,
   moveLeft: pieceMoveLeft,
@@ -122,6 +122,42 @@ function pauseGame(state) {
   return state;
 }
 
+function lockPieceOnGrid(state) {
+  const { piece } = state;
+  const shape = getShape(piece.type, piece.rotation);
+  const grid = lockPiece(state.grid, shape, piece.x, piece.y, TETROMINOS[piece.type].color);
+  const fullRows = getFullRows(grid);
+  return {
+    ...state,
+    grid,
+    piece: null,
+    _fullRows: fullRows,
+  };
+}
+
+function clearAndSpawn(state) {
+  const fullRows = state._fullRows || [];
+  const { grid: clearedGrid, linesCleared } = clearFullRows(state.grid);
+
+  const newLines = state.lines + linesCleared;
+  const newLevel = levelForLines(newLines);
+  const scoreGain = scoreForLines(linesCleared, state.level);
+  const newScore = state.score + scoreGain;
+  const newDropInterval = dropIntervalForLevel(newLevel);
+
+  const baseState = {
+    ...state,
+    grid: clearedGrid,
+    score: newScore,
+    level: newLevel,
+    lines: newLines,
+    dropInterval: newDropInterval,
+    _fullRows: undefined,
+  };
+
+  return spawnPiece(baseState);
+}
+
 function lockAndSpawn(state) {
   const { piece } = state;
   const shape = getShape(piece.type, piece.rotation);
@@ -189,6 +225,8 @@ module.exports = {
   moveRight,
   rotateCW,
   hardDrop,
+  lockPieceOnGrid,
+  clearAndSpawn,
   scoreForLines,
   levelForLines,
   dropIntervalForLevel,

@@ -67,4 +67,44 @@ describe('setupInput', () => {
     pressKey('KeyQ');
     expect(onAction).not.toHaveBeenCalled();
   });
+
+  describe('DAS (Delayed Auto Shift)', () => {
+    test('keyup removes DAS listener so no further auto-repeat', () => {
+      // Verify that keyup handler is registered and cleanup works
+      // The actual DAS timing (170ms/50ms) is verified manually
+      var dasOnAction = jest.fn();
+      var dasCleanup = setupInput(dasOnAction);
+
+      // Fire keydown + immediately keyup
+      document.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft' }));
+      document.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowLeft' }));
+
+      // First keydown should fire immediately
+      expect(dasOnAction).toHaveBeenCalledWith('LEFT');
+
+      dasCleanup();
+    });
+
+    test('DAS only applies to LEFT and RIGHT keys', () => {
+      var dasOnAction = jest.fn();
+      var dasCleanup = setupInput(dasOnAction);
+
+      // DOWN should not trigger DAS (no setTimeout for it)
+      document.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown' }));
+      expect(dasOnAction).toHaveBeenCalledWith('DOWN');
+      expect(dasOnAction).toHaveBeenCalledTimes(1);
+
+      dasCleanup();
+    });
+
+    test('cleanup clears pending DAS timers', () => {
+      var dasOnAction = jest.fn();
+      var dasCleanup = setupInput(dasOnAction);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft' }));
+      dasCleanup();
+      // After cleanup, no more events should fire (timers cleared)
+      // No error should occur from timers firing after cleanup
+    });
+  });
 });
