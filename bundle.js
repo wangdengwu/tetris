@@ -61,6 +61,10 @@ const TETROMINOS = {
     ],
     color: '#F0A000',
   },
+  DOT: {
+    shape: [[1]],
+    color: '#F0F0F0',
+  },
 };
 
 const SCORE_TABLE = [0, 40, 100, 300, 1200];
@@ -81,6 +85,7 @@ const NES_COLORS = {
   Z: '#F00000',
   J: '#0000F0',
   L: '#F0A000',
+  DOT: '#F0F0F0',
 };
 
 
@@ -221,6 +226,7 @@ const SPAWN_X = {
   Z: 3,
   J: 3,
   L: 3,
+  DOT: 4,
 };
 
 function createPiece(type) {
@@ -257,8 +263,8 @@ function moveDown(piece, grid) {
 }
 
 function rotateCW(piece, grid) {
-  if (piece.type === 'O') {
-    return { ...piece }; // O is symmetric, no rotation needed
+  if (piece.type === 'O' || piece.type === 'DOT') {
+    return { ...piece }; // symmetric — no rotation needed
   }
   const newRotation = (piece.rotation + 1) % 4;
   const shape = getShape(piece.type, newRotation);
@@ -313,7 +319,7 @@ const {
 const { getShape } = window.Tetromino;
 const { TETROMINOS } = window.Constants;
 
-const ALL_TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+const ALL_TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'DOT'];
 
 function fillBag() {
   const bag = [...ALL_TYPES];

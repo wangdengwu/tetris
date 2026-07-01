@@ -9,6 +9,7 @@ const SPAWN_X = {
   Z: 3,
   J: 3,
   L: 3,
+  DOT: 4,
 };
 
 function createPiece(type) {
@@ -45,8 +46,8 @@ function moveDown(piece, grid) {
 }
 
 function rotateCW(piece, grid) {
-  if (piece.type === 'O') {
-    return { ...piece }; // O is symmetric, no rotation needed
+  if (piece.type === 'O' || piece.type === 'DOT') {
+    return { ...piece }; // symmetric — no rotation needed
   }
   const newRotation = (piece.rotation + 1) % 4;
   const shape = getShape(piece.type, newRotation);

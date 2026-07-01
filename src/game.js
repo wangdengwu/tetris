@@ -10,7 +10,7 @@ const {
 const { getShape } = require('./tetromino');
 const { TETROMINOS } = require('./constants');
 
-const ALL_TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+const ALL_TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'DOT'];
 
 function fillBag() {
   const bag = [...ALL_TYPES];

@@ -36,16 +36,16 @@ describe('createGame', () => {
     expect(state.grid.length).toBe(20);
     expect(state.grid[0].length).toBe(10);
     expect(Array.isArray(state.bag)).toBe(true);
-    expect(state.bag.length).toBe(7); // bag pre-filled
+    expect(state.bag.length).toBe(8); // bag pre-filled
     expect(typeof state.nextType).toBe('string');
   });
 });
 
 describe('fillBag', () => {
-  test('returns array of 7 piece types', () => {
+  test('returns array of 8 piece types', () => {
     const bag = fillBag();
-    expect(bag.length).toBe(7);
-    const types = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+    expect(bag.length).toBe(8);
+    const types = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'DOT'];
     types.forEach((t) => expect(bag).toContain(t));
   });
 
@@ -69,9 +69,8 @@ describe('nextFromBag', () => {
     const state = { bag: ['T'] }; // Last piece
     const { pieceType, bag } = nextFromBag(state);
     expect(pieceType).toBe('T');
-    // Bag should be refilled (6 remaining + 7 new = 13? no: bag was empty after pop, so new bag of 7)
-    // Actually: pop 'T', bag becomes empty → refill → new bag of 7
-    expect(bag.length).toBe(7);
+    // pop 'T', bag becomes empty → refill → new bag of 8
+    expect(bag.length).toBe(8);
   });
 
   test('refilled bag contains all 7 types', () => {
@@ -339,20 +338,20 @@ describe('hardDrop', () => {
 });
 
 describe('7-bag integration', () => {
-  test('consuming a full bag produces all 7 types exactly once', () => {
+  test('consuming a full bag produces all 8 types exactly once', () => {
     let state = startGame(createGame());
     const seen = new Set();
     // Track initial piece type
     seen.add(state.piece.type);
-    // Hard drop 6 more times to consume the rest of the bag
-    for (let i = 0; i < 6; i++) {
+    // Hard drop 7 more times to consume the rest of the bag
+    for (let i = 0; i < 7; i++) {
       state = hardDrop(state);
       if (state.phase !== 'PLAYING') break;
       seen.add(state.piece.type);
     }
-    // We should have seen all 7 types (modulo game over)
+    // We should have seen all 8 types (modulo game over)
     if (state.phase === 'PLAYING') {
-      expect(seen.size).toBe(7);
+      expect(seen.size).toBe(8);
     }
   });
 });

@@ -42,7 +42,7 @@ describe('createPiece', () => {
   });
 
   test('each piece type can be created', () => {
-    ['I', 'O', 'T', 'S', 'Z', 'J', 'L'].forEach((type) => {
+    ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'DOT'].forEach((type) => {
       const piece = createPiece(type);
       expectValidPiece(piece, type);
     });

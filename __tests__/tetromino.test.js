@@ -2,9 +2,9 @@ const { TETROMINOS, SCORE_TABLE, NES_COLORS } = require('../src/constants');
 const { rotateCW, getShape } = require('../src/tetromino');
 
 describe('TETROMINOS', () => {
-  const pieceTypes = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+  const pieceTypes = ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'DOT'];
 
-  test('has all 7 piece types', () => {
+  test('has all 8 piece types', () => {
     pieceTypes.forEach((type) => {
       expect(TETROMINOS[type]).toBeDefined();
     });
@@ -46,6 +46,12 @@ describe('TETROMINOS', () => {
     ]);
   });
 
+  test('DOT piece is a single 1x1 cell', () => {
+    const shape = TETROMINOS['DOT'].shape;
+    expect(shape).toEqual([[1]]);
+    expect(TETROMINOS['DOT'].color).toBe('#F0F0F0');
+  });
+
   test('each piece has correct NES color', () => {
     expect(TETROMINOS['I'].color).toBe('#00F0F0');
     expect(TETROMINOS['O'].color).toBe('#F0F000');
@@ -64,8 +70,8 @@ describe('SCORE_TABLE', () => {
 });
 
 describe('NES_COLORS', () => {
-  test('maps all 7 piece types to colors', () => {
-    ['I', 'O', 'T', 'S', 'Z', 'J', 'L'].forEach((type) => {
+  test('maps all 8 piece types to colors', () => {
+    ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'DOT'].forEach((type) => {
       expect(NES_COLORS[type]).toBeDefined();
     });
   });
@@ -83,7 +89,7 @@ describe('rotateCW', () => {
   });
 
   test('rotating 4 times returns original shape for all pieces', () => {
-    ['I', 'O', 'T', 'S', 'Z', 'J', 'L'].forEach((type) => {
+    ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'DOT'].forEach((type) => {
       let shape = TETROMINOS[type].shape;
       for (let i = 0; i < 4; i++) {
         shape = rotateCW(shape);

@@ -55,6 +55,10 @@ const TETROMINOS = {
     ],
     color: '#F0A000',
   },
+  DOT: {
+    shape: [[1]],
+    color: '#F0F0F0',
+  },
 };
 
 const SCORE_TABLE = [0, 40, 100, 300, 1200];
@@ -75,6 +79,7 @@ const NES_COLORS = {
   Z: '#F00000',
   J: '#0000F0',
   L: '#F0A000',
+  DOT: '#F0F0F0',
 };
 
 module.exports = { TETROMINOS, SCORE_TABLE, SPEED_TABLE, NES_COLORS };

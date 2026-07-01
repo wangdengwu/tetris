@@ -227,20 +227,20 @@ describe('Pause and resume', () => {
 });
 
 describe('7-bag randomness', () => {
-  test('consumes all 7 piece types before repeating', () => {
+  test('consumes all 8 piece types before repeating', () => {
     let state = startGame(createGame());
     const seen = new Set();
     seen.add(state.piece.type);
 
-    // Hard drop 6 more times
-    for (let i = 0; i < 6; i++) {
+    // Hard drop 7 more times
+    for (let i = 0; i < 7; i++) {
       state = hardDrop(state);
       if (state.phase !== 'PLAYING') break;
       seen.add(state.piece.type);
     }
 
     if (state.phase === 'PLAYING') {
-      expect(seen.size).toBe(7);
+      expect(seen.size).toBe(8);
     }
   });
 });
