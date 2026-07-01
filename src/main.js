@@ -3,6 +3,7 @@
   var Game = window.Game;
   var Renderer = window.Renderer;
   var Input = window.Input;
+  var AI = window.AI;
 
   var boardCanvas = document.getElementById('board');
   var boardCtx = boardCanvas.getContext('2d');
@@ -14,6 +15,12 @@
   var dropAccumulator = 0;
   var animationId = null;
   var pendingActions = [];
+
+  // Auto-play (AI) state
+  var autoPlay = false;
+  var aiAccumulator = 0;
+  var aiMoves = [];
+  var AI_STEP_INTERVAL = 60; // ms between AI moves (watchable pace)
 
   // Animation state
   var animatingRows = null;
@@ -63,6 +70,19 @@
     if (action === 'PAUSE') {
       if (state.phase === 'PLAYING' || state.phase === 'PAUSED') {
         state = Game.pauseGame(state);
+      }
+      return;
+    }
+
+    if (action === 'AI_TOGGLE') {
+      autoPlay = !autoPlay;
+      aiMoves = [];
+      aiAccumulator = 0;
+      // Turning AI on before/after a game auto-starts it so it has something to play.
+      if (autoPlay && (state.phase === 'IDLE' || state.phase === 'GAME_OVER')) {
+        state = Game.startGame(state);
+        dropAccumulator = 0;
+        stopAnimation();
       }
       return;
     }
@@ -141,6 +161,20 @@
       }
     }
 
+    // Auto-play: feed one AI move per interval; replan whenever the queue drains
+    // (which naturally happens after each HARD_DROP spawns a new piece).
+    if (autoPlay && state.phase === 'PLAYING' && state.piece && !animatingRows) {
+      aiAccumulator += delta;
+      while (aiAccumulator >= AI_STEP_INTERVAL) {
+        aiAccumulator -= AI_STEP_INTERVAL;
+        if (aiMoves.length === 0) {
+          aiMoves = AI.planMoves(state.grid, state.piece);
+        }
+        processAction(aiMoves.shift());
+        if (animatingRows || state.phase !== 'PLAYING' || !state.piece) break;
+      }
+    }
+
     // Render
     boardCtx.clearRect(0, 0, Renderer.BOARD_WIDTH, Renderer.BOARD_HEIGHT);
     Renderer.drawBoard(boardCtx, state.grid);
@@ -156,6 +190,15 @@
     // Active piece
     if (state.piece && state.phase === 'PLAYING' && !animatingRows) {
       Renderer.drawPiece(boardCtx, state.piece);
+    }
+
+    // Auto-play badge
+    if (autoPlay && state.phase === 'PLAYING' && !animatingRows) {
+      boardCtx.fillStyle = 'rgba(0, 240, 240, 0.9)';
+      boardCtx.font = 'bold 14px monospace';
+      boardCtx.textAlign = 'left';
+      boardCtx.textBaseline = 'top';
+      boardCtx.fillText('AUTO', 6, 6);
     }
 
     // Overlays

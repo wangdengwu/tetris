@@ -68,6 +68,27 @@ describe('setupInput', () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
+  describe('double-tap A toggles auto-play', () => {
+    test('two quick KeyA presses dispatch AI_TOGGLE once', () => {
+      pressKey('KeyA');
+      pressKey('KeyA');
+      expect(onAction).toHaveBeenCalledWith('AI_TOGGLE');
+      expect(onAction).toHaveBeenCalledTimes(1);
+    });
+
+    test('a single KeyA press dispatches nothing', () => {
+      pressKey('KeyA');
+      expect(onAction).not.toHaveBeenCalled();
+    });
+
+    test('KeyA never dispatches a normal movement action', () => {
+      pressKey('KeyA');
+      pressKey('KeyA');
+      expect(onAction).not.toHaveBeenCalledWith('LEFT');
+      expect(onAction).not.toHaveBeenCalledWith('RIGHT');
+    });
+  });
+
   describe('DAS (Delayed Auto Shift)', () => {
     test('keyup removes DAS listener so no further auto-repeat', () => {
       // Verify that keyup handler is registered and cleanup works

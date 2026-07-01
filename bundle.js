@@ -305,6 +305,126 @@ window.Piece = {
 };
 })();
 
+// ======== ai.js ========
+(function() {
+const { isValidPosition, lockPiece, getFullRows, clearRows } = window.Board;
+const { getShape } = window.Tetromino;
+const { getGhostY } = window.Piece;
+const { TETROMINOS } = window.Constants;
+
+const ROWS = 20;
+const COLS = 10;
+
+// El-Tetris heuristic weights (Pierre Dellacherie-style, tuned).
+const W_AGG_HEIGHT = -0.510066;
+const W_LINES = 0.760666;
+const W_HOLES = -0.35663;
+const W_BUMPINESS = -0.184483;
+
+// Height of each column = distance from the highest filled cell to the floor.
+function columnHeights(grid) {
+  const heights = new Array(COLS).fill(0);
+  for (let x = 0; x < COLS; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      if (grid[y][x] !== null) {
+        heights[x] = ROWS - y;
+        break;
+      }
+    }
+  }
+  return heights;
+}
+
+function aggregateHeight(grid) {
+  return columnHeights(grid).reduce((sum, h) => sum + h, 0);
+}
+
+// A hole is an empty cell with at least one filled cell somewhere above it in the same column.
+function countHoles(grid) {
+  let holes = 0;
+  for (let x = 0; x < COLS; x++) {
+    let seenFilled = false;
+    for (let y = 0; y < ROWS; y++) {
+      if (grid[y][x] !== null) {
+        seenFilled = true;
+      } else if (seenFilled) {
+        holes++;
+      }
+    }
+  }
+  return holes;
+}
+
+// Sum of absolute height differences between adjacent columns.
+function bumpiness(grid) {
+  const heights = columnHeights(grid);
+  let total = 0;
+  for (let x = 0; x < COLS - 1; x++) {
+    total += Math.abs(heights[x] - heights[x + 1]);
+  }
+  return total;
+}
+
+function scoreGrid(grid, lines) {
+  return (
+    W_AGG_HEIGHT * aggregateHeight(grid) +
+    W_LINES * lines +
+    W_HOLES * countHoles(grid) +
+    W_BUMPINESS * bumpiness(grid)
+  );
+}
+
+// Enumerate every (rotation, x) landing for `piece` on `grid`, score each resulting
+// board, and return the ordered action names that reach the best one, ending in HARD_DROP.
+// Actions are applied as: rotate first, then shift horizontally, then hard drop — which
+// matches how main.js feeds actions back through the Game reducer.
+function planMoves(grid, piece) {
+  const color = TETROMINOS[piece.type].color;
+  let best = null; // { score, rotation, x }
+
+  for (let rotation = 0; rotation < 4; rotation++) {
+    const shape = getShape(piece.type, rotation);
+
+    for (let x = -2; x <= COLS; x++) {
+      // The piece must be placeable at the spawn row for the rotate-then-shift plan to reach it.
+      if (!isValidPosition(grid, shape, x, 0)) continue;
+
+      const ghostY = getGhostY({ type: piece.type, rotation, x, y: 0 }, grid);
+      const locked = lockPiece(grid, shape, x, ghostY, color);
+      const fullRows = getFullRows(locked);
+      const cleared = clearRows(locked, fullRows);
+      const score = scoreGrid(cleared, fullRows.length);
+
+      if (best === null || score > best.score) {
+        best = { score, rotation, x };
+      }
+    }
+  }
+
+  if (best === null) {
+    // No legal placement found (should not happen mid-game) — just drop in place.
+    return ['HARD_DROP'];
+  }
+
+  const moves = [];
+  for (let i = 0; i < best.rotation; i++) moves.push('ROTATE');
+  const dx = best.x - piece.x;
+  for (let i = 0; i < dx; i++) moves.push('RIGHT');
+  for (let i = 0; i < -dx; i++) moves.push('LEFT');
+  moves.push('HARD_DROP');
+  return moves;
+}
+
+
+window.AI = {
+  planMoves,
+  columnHeights,
+  aggregateHeight,
+  countHoles,
+  bumpiness
+};
+})();
+
 // ======== game.js ========
 (function() {
 const { createBoard, lockPiece, clearFullRows, isValidPosition, getFullRows } = window.Board;
@@ -752,10 +872,26 @@ const DAS_KEYS = ['LEFT', 'RIGHT'];
 const DAS_DELAY = 170; // ms before auto-repeat starts
 const DAS_RATE = 50; // ms between auto-repeats
 
+const DOUBLE_TAP_MS = 400; // window for a double-press of 'A' to toggle auto-play
+
 function setupInput(onAction) {
   const dasState = {}; // action → { timer, interval }
+  let lastAPress = null; // timestamp of the previous 'A' keydown, or null
 
   function handleKeydown(event) {
+    // Double-tap 'A' toggles auto-play (AI). 'A' has no single-press action.
+    if (event.code === 'KeyA') {
+      event.preventDefault();
+      const now = Date.now();
+      if (lastAPress !== null && now - lastAPress <= DOUBLE_TAP_MS) {
+        onAction('AI_TOGGLE');
+        lastAPress = null;
+      } else {
+        lastAPress = now;
+      }
+      return;
+    }
+
     const action = KEY_MAP[event.code];
     if (!action) return;
     event.preventDefault();
@@ -815,6 +951,7 @@ window.Input = {
   var Game = window.Game;
   var Renderer = window.Renderer;
   var Input = window.Input;
+  var AI = window.AI;
 
   var boardCanvas = document.getElementById('board');
   var boardCtx = boardCanvas.getContext('2d');
@@ -826,6 +963,12 @@ window.Input = {
   var dropAccumulator = 0;
   var animationId = null;
   var pendingActions = [];
+
+  // Auto-play (AI) state
+  var autoPlay = false;
+  var aiAccumulator = 0;
+  var aiMoves = [];
+  var AI_STEP_INTERVAL = 60; // ms between AI moves (watchable pace)
 
   // Animation state
   var animatingRows = null;
@@ -875,6 +1018,19 @@ window.Input = {
     if (action === 'PAUSE') {
       if (state.phase === 'PLAYING' || state.phase === 'PAUSED') {
         state = Game.pauseGame(state);
+      }
+      return;
+    }
+
+    if (action === 'AI_TOGGLE') {
+      autoPlay = !autoPlay;
+      aiMoves = [];
+      aiAccumulator = 0;
+      // Turning AI on before/after a game auto-starts it so it has something to play.
+      if (autoPlay && (state.phase === 'IDLE' || state.phase === 'GAME_OVER')) {
+        state = Game.startGame(state);
+        dropAccumulator = 0;
+        stopAnimation();
       }
       return;
     }
@@ -953,6 +1109,20 @@ window.Input = {
       }
     }
 
+    // Auto-play: feed one AI move per interval; replan whenever the queue drains
+    // (which naturally happens after each HARD_DROP spawns a new piece).
+    if (autoPlay && state.phase === 'PLAYING' && state.piece && !animatingRows) {
+      aiAccumulator += delta;
+      while (aiAccumulator >= AI_STEP_INTERVAL) {
+        aiAccumulator -= AI_STEP_INTERVAL;
+        if (aiMoves.length === 0) {
+          aiMoves = AI.planMoves(state.grid, state.piece);
+        }
+        processAction(aiMoves.shift());
+        if (animatingRows || state.phase !== 'PLAYING' || !state.piece) break;
+      }
+    }
+
     // Render
     boardCtx.clearRect(0, 0, Renderer.BOARD_WIDTH, Renderer.BOARD_HEIGHT);
     Renderer.drawBoard(boardCtx, state.grid);
@@ -968,6 +1138,15 @@ window.Input = {
     // Active piece
     if (state.piece && state.phase === 'PLAYING' && !animatingRows) {
       Renderer.drawPiece(boardCtx, state.piece);
+    }
+
+    // Auto-play badge
+    if (autoPlay && state.phase === 'PLAYING' && !animatingRows) {
+      boardCtx.fillStyle = 'rgba(0, 240, 240, 0.9)';
+      boardCtx.font = 'bold 14px monospace';
+      boardCtx.textAlign = 'left';
+      boardCtx.textBaseline = 'top';
+      boardCtx.fillText('AUTO', 6, 6);
     }
 
     // Overlays

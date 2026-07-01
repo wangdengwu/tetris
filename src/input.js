@@ -12,10 +12,26 @@ const DAS_KEYS = ['LEFT', 'RIGHT'];
 const DAS_DELAY = 170; // ms before auto-repeat starts
 const DAS_RATE = 50; // ms between auto-repeats
 
+const DOUBLE_TAP_MS = 400; // window for a double-press of 'A' to toggle auto-play
+
 function setupInput(onAction) {
   const dasState = {}; // action → { timer, interval }
+  let lastAPress = null; // timestamp of the previous 'A' keydown, or null
 
   function handleKeydown(event) {
+    // Double-tap 'A' toggles auto-play (AI). 'A' has no single-press action.
+    if (event.code === 'KeyA') {
+      event.preventDefault();
+      const now = Date.now();
+      if (lastAPress !== null && now - lastAPress <= DOUBLE_TAP_MS) {
+        onAction('AI_TOGGLE');
+        lastAPress = null;
+      } else {
+        lastAPress = now;
+      }
+      return;
+    }
+
     const action = KEY_MAP[event.code];
     if (!action) return;
     event.preventDefault();
