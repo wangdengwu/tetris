@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Local tooling / agent state
+.claude/
+.weee/
+
+# OS / editor cruft
+.DS_Store
+*.log
+.idea/
+.vscode/
